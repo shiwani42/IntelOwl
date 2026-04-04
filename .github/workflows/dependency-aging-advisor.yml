@@ -1,0 +1,60 @@
+name: Dependency Aging Advisor
+
+on:
+  schedule:
+    - cron: '0 9 * * 1'
+  workflow_dispatch:
+    inputs:
+      risk_weight_osv:
+        description: 'OSV severity weight override (default: 0.55)'
+        required: false
+        default: ''
+      risk_weight_usage:
+        description: 'Usage depth weight override (default: 0.25)'
+        required: false
+        default: ''
+      risk_weight_lag:
+        description: 'Version lag weight override (default: 0.15)'
+        required: false
+        default: ''
+      risk_weight_health:
+        description: 'Maintenance health weight override (default: 0.05)'
+        required: false
+        default: ''
+      max_items_per_section:
+        description: 'Max dependencies per advisory section (default: 10)'
+        required: false
+        default: '10'
+      labels:
+        description: 'Comma-separated issue labels'
+        required: false
+        default: 'dependencies,security,advisory'
+      import_graph:
+        description: 'Generate dependency import graph (true/false)'
+        required: false
+        default: 'false'
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  advisory:
+    runs-on: ubuntu-latest
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Run Dependency Aging Advisor
+        uses: shiwani42/dependency-aging-advisor@v1
+        with:
+          create-issue: 'true'
+          labels: ${{ inputs.labels || 'dependencies,security,advisory' }}
+          max-items-per-section: ${{ inputs.max_items_per_section || '10' }}
+          risk-weight-osv: ${{ inputs.risk_weight_osv || '' }}
+          risk-weight-usage: ${{ inputs.risk_weight_usage || '' }}
+          risk-weight-lag: ${{ inputs.risk_weight_lag || '' }}
+          risk-weight-health: ${{ inputs.risk_weight_health || '' }}
+          import-graph: ${{ inputs.import_graph || 'false' }}
